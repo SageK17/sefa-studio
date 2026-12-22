@@ -26,7 +26,7 @@
     const p = c.getClientExtensionResults().prf; return { cred: new Uint8Array(c.rawId), kan: !!(p?.enabled || p?.results?.first), eerste: p?.results?.first };
   }
   const pakIn = async (inhoud, slot, k) => ({ ...slot, t: Date.now(), d: url64(await dicht('pakket', T.encode(JSON.stringify(inhoud)), k)) });
-  async function pakUit(p, k) { const j = JSON.parse(U.decode(await ontsluit('pakket', uit64(p.d), k))); aes = await crypto.subtle.importKey('raw', uit64(j.k), 'AES-GCM', false, ['encrypt', 'decrypt']); token = j.t; repo = j.r; }
+  let pakket; async function pakUit(p, k) { const j = JSON.parse(U.decode(await ontsluit('pakket', uit64(p.d), k))); aes = await crypto.subtle.importKey('raw', uit64(j.k), 'AES-GCM', false, ['encrypt', 'decrypt']); token = j.t; repo = j.r; pakket = p; }
 
   // ---------- GitHub ----------
   class Weg extends Error { }
@@ -163,10 +163,10 @@
   }
   function info() {
     const d = document.createElement('dialog'); d.className = 'teldlg'; document.body.append(d); d.onclose = () => d.remove(); const t = bron && new Date(bron.nummer).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), weg = rij.filter(c => c.bundel).length;
-    d.innerHTML = `<div class="telkop"><h2>Online studio</h2><button class="icoon" data-a="dicht" aria-label="Sluit">✕</button></div><p id="oinfo"></p><p class="uitleg">Ontwerpen, logo's, drops en shoots kun je altijd maken. Vervormen, kleurvlakken en SVG rekent je Mac uit, dus die moet dan aan staan.</p><div class="knoppen"><button class="knop" data-a="haal">Nu ophalen</button><button class="knop" data-a="slot">Vergrendel</button><button class="knop" data-a="vergeet">Ontkoppel dit toestel</button></div>`;
+    d.innerHTML = `<div class="telkop"><h2>Online studio</h2><button class="icoon" data-a="dicht" aria-label="Sluit">✕</button></div><p id="oinfo"></p><p class="uitleg">Ontwerpen, logo's, drops en shoots kun je altijd maken. Vervormen, kleurvlakken en SVG rekent je Mac uit, dus die moet dan aan staan.</p><div class="knoppen"><button class="knop" data-a="haal">Nu ophalen</button><button class="knop" data-a="slot">Vergrendel</button>${app ? '' : '<button class="knop" data-a="kopie">Kopieer voor de app</button>'}<button class="knop" data-a="vergeet">Ontkoppel dit toestel</button></div>`;
     $1('#oinfo').textContent = [foutNu, weg && `${weg === 1 ? 'Eén wijziging wacht' : weg + ' wijzigingen wachten'} op je Mac.`, t ? `Laatste stand van je Mac: ${t}.` : 'Er is nog niets van je Mac ontvangen.'].filter(Boolean).join(' '); let zeker = false;
-    d.onclick = async e => { const a = e.target === d ? 'dicht' : e.target.closest('[data-a]')?.dataset.a; if (a === 'dicht') d.close(); if (a === 'slot') vergrendel(); if (a === 'haal') { d.close(); try { await ophalen(true); melding('Bijgewerkt.'); } catch (x) { melding(x.message, true); } }
-      if (a === 'vergeet') { if (!zeker) { zeker = true; e.target.textContent = rij.length ? 'Zeker weten? Wat nog niet op je Mac staat, ben je kwijt' : 'Zeker weten?'; return; } for (const k of await namen()) await wis(k); location.replace(wortel); } }; d.showModal();
+    d.onclick = async e => { const a = e.target === d ? 'dicht' : e.target.closest('[data-a]')?.dataset.a; if (a === 'dicht') d.close(); if (a === 'slot') vergrendel(); if (a === 'kopie') { try { $1('#oinfo').textContent = await kopieer(pakket); } catch { $1('#oinfo').textContent = 'Kopiëren lukt hier niet.'; } } if (a === 'haal') { d.close(); try { await ophalen(true); melding('Bijgewerkt.'); } catch (x) { melding(x.message, true); } }
+      if (a === 'vergeet') { if (!zeker) { zeker = true; e.target.textContent = rij.length ? 'Zeker weten? Wat nog niet op je Mac staat, ben je kwijt' : 'Zeker weten?'; return; } for (const k of await namen()) await wis(k); await schrijf('ontkoppeld', Date.now()); location.replace(wortel); location.reload(); } }; d.showModal();
   }
   async function vergrendel() { try { if (typeof scherm !== 'undefined') await scherm?.sluit?.(); } catch { } location.replace(wortel); location.reload(); }
   let weg = 0; document.addEventListener('visibilitychange', () => { if (!aes) return; if (document.hidden) weg = Date.now(); else if (weg && Date.now() - weg > 3e5) vergrendel(); });
@@ -178,19 +178,34 @@
     try { const er = await ophalen(true); if (!er && !bron) throw new Error('Je Mac heeft nog niets klaargezet. Zet de studio op je Mac aan en probeer het zo weer.'); } catch (e) { if (!bron) throw e; } if (!nu) bouw();
     if (!navigator.serviceWorker) throw new Error('Deze browser kan de studio niet openen. Gebruik Safari of Chrome, niet in privémodus.');
     if (!navigator.serviceWorker.controller) await Promise.race([new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })), new Promise((_, n) => setTimeout(() => n(new Error('De studio kon niet starten. Ververs de pagina.')), 15000))]);
-    navigator.storage?.persist?.(); const t = $1('#studio'); $1('#slot').remove(); document.body.prepend(t.content.cloneNode(true)); t.remove(); document.body.classList.remove('dicht');
+    history.replaceState(null, '', wortel); navigator.storage?.persist?.(); const t = $1('#studio'); $1('#slot').remove(); document.body.prepend(t.content.cloneNode(true)); t.remove(); document.body.classList.remove('dicht');
     for (const src of 'kleding.js zoom.js draai.js editor.js vorm.js stijlen.js motor.js maker.js logo.js drops.js app.js'.split(' ')) await new Promise((ok, nee) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = nee; document.body.append(x); }); balk();
   }
   window.ONLINE = { api };
   const toon = (html, knoppen) => { const e = $1('#slotvak'); e.innerHTML = html; for (const [s, f] of Object.entries(knoppen)) $1(s).onclick = async ev => { const k = ev.currentTarget, w = k.textContent; $1('#slotfout').textContent = ''; k.disabled = true; try { await f(ev); } catch (x) { if ($1('#slotfout')) $1('#slotfout').textContent = x.name === 'NotAllowedError' ? 'Face ID is afgebroken. Probeer het nog eens.' : x.name === 'OperationError' ? 'Dit klopt niet. Probeer het nog eens.' : x.message; } finally { if (k.isConnected) { k.disabled = false; k.textContent = w; } } }; };
   const woordveld = (l, nieuw) => `<label>${l}<input type="password" id="woord" autocomplete="${nieuw ? 'new' : 'current'}-password" minlength="12"></label>`;
+  // Een app op het beginscherm heeft op een iPhone een eigen, lege opslag. De koppeling gaat daar versleuteld heen, via het adres of via kopieer en plak.
+  const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, inPak = p => url64(T.encode(JSON.stringify(p))), uitPak = s => { const q = JSON.parse(U.decode(uit64(s))); if (!q.d || !q.z || !q.soort) throw 0; return q; };
+  const kopieer = async p => { await navigator.clipboard.writeText('sefa-app:' + inPak(p)); return 'Gekopieerd. Open nu de app op je beginscherm en tik op Plak koppeling.'; };
+  const kopieerKnop = '<button id="kopie" class="stil">Kopieer voor de app</button>', opKopie = p => ({ '#kopie': async () => { const z = await kopieer(p).catch(() => { throw new Error('Kopiëren lukt hier niet. Probeer het in Safari.'); }); $1('#slotfout').innerHTML = `<span class="goed">${z}</span>`; } });
+  async function plak(s) {
+    const a = s.match(/sefa-app:([\w-]+)/) || s.match(/#\/slot\/([\w-]+)/), m = s.match(/#koppel=([\w-]+)/); let p, j;
+    try { if (a) p = uitPak(a[1]); else if (m) { j = JSON.parse(U.decode(uit64(m[1]))); if (!j.r || !j.t || !j.k) j = null; } } catch { } if (!p && !j) throw new Error('Dit is geen koppeling. Tik in Safari eerst op Kopieer voor de app.');
+    navigator.clipboard?.writeText('').catch(() => { }); if (j) return koppel(j); await schrijf('pakket', p); login(p);
+  }
+  function leeg() {
+    if (!app) return toon('<h1>Sefa studio</h1><p>Deze studio is privé. Koppel je telefoon met de code in de studio op je Mac, achter de knop Telefoon.</p>', {});
+    const zelf = () => { toon('<h1>Plak je koppeling</h1><p>Houd het vak ingedrukt en kies Plak.</p><label>Koppeling<input type="text" id="koppeling" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="klaar">Koppel deze app</button>', { '#klaar': () => plak($1('#koppeling').value) }); };
+    toon(`<h1>Koppel deze app</h1><p>Je telefoon houdt deze app los van Safari. Daarom koppel je hem één keer.</p><ol><li>Open Safari en ga naar <b>${location.host}${wortel.replace(/\/$/, '')}</b>.</li><li>Tik daar op <b>Kopieer voor de app</b>.</li><li>Kom hier terug en tik op Plak koppeling.</li></ol><button id="plak">Plak koppeling</button>`, { '#plak': async () => { let s; try { s = await navigator.clipboard.readText(); } catch { return zelf(); } await plak(s); } });
+  }
   function login(p) {
-    if (p.soort === 'woord') return toon(`<h1>Sefa studio</h1>${woordveld('Wachtwoord')}<button id="open">Open studio</button>`, { '#open': async () => { await pakUit(p, await uitWoord($1('#woord').value, uit64(p.z))); await begin(); } });
-    toon('<h1>Sefa studio</h1><p>Je studio is op slot.</p><button id="open">Open met Face ID</button>', { '#open': async ev => { if (!aes) { const r = await vraagGezicht(uit64(p.c), uit64(p.z)); if (!r) throw new Error('Dit toestel geeft de sleutel niet vrij. Koppel het opnieuw vanaf je Mac.'); await pakUit(p, await uitPrf(r)); } ev.target.textContent = 'Studio wordt geopend'; await begin(); } });
+    history.replaceState(null, '', '#/slot/' + inPak(p)); // versleuteld; zo neemt een nieuw icoon op het beginscherm de koppeling mee
+    if (p.soort === 'woord') return toon(`<h1>Sefa studio</h1>${woordveld('Wachtwoord')}<button id="open">Open studio</button>${app ? '' : kopieerKnop}`, { ...(app ? {} : opKopie(p)), '#open': async () => { await pakUit(p, await uitWoord($1('#woord').value, uit64(p.z))); await begin(); } });
+    toon(`<h1>Sefa studio</h1><p>Je studio is op slot.</p><button id="open">Open met Face ID</button>${app ? '' : kopieerKnop}`, { ...(app ? {} : opKopie(p)), '#open': async ev => { if (!aes) { const r = await vraagGezicht(uit64(p.c), uit64(p.z)); if (!r) throw new Error('Dit toestel geeft de sleutel niet vrij. Koppel het opnieuw vanaf je Mac.'); await pakUit(p, await uitPrf(r)); } ev.target.textContent = 'Studio wordt geopend'; await begin(); } });
   }
   function koppel(inhoud) {
-    const klaar = async p => { for (const k of await namen()) if (!k.startsWith('c:')) await wis(k); await schrijf('pakket', p); history.replaceState(null, '', '#/slot/' + url64(T.encode(JSON.stringify(p)))); // versleuteld; zo neemt het icoon op je beginscherm de koppeling mee
-      toon('<h1>Face ID staat aan</h1><p>Zet de studio nu op je beginscherm: tik op Deel en kies Zet op beginscherm. Open hem daarna met dat icoon.</p><button id="verder" class="stil">Nu hier openen</button>', { '#verder': () => { history.replaceState(null, '', wortel); login(p); } }); };
+    const klaar = async p => { for (const k of await namen()) if (!k.startsWith('c:')) await wis(k); await schrijf('pakket', p); if (app) return login(p); history.replaceState(null, '', '#/slot/' + inPak(p));
+      toon(`<h1>Face ID staat aan</h1><p>Heb je de app nog niet? Tik op Deel en kies Zet op beginscherm. Staat hij er al? Tik op Kopieer voor de app, open de app en tik op Plak koppeling.</p>${kopieerKnop.replace(' class="stil"', '')}<button id="verder" class="stil">Nu hier openen</button>`, { ...opKopie(p), '#verder': () => login(p) }); };
     const metWoord = () => toon(`<h1>Kies een wachtwoord</h1><p>Dit toestel kan de studio niet met Face ID op slot doen. Gebruik een lang wachtwoord van minstens 12 tekens.</p>${woordveld('Wachtwoord', true)}<button id="zet">Zet op slot</button>`, { '#zet': async () => { const w = $1('#woord').value; if (w.length < 12) throw new Error('Gebruik minstens 12 tekens.'); const z = los(16); await klaar(await pakIn(inhoud, { soort: 'woord', z: url64(z) }, await uitWoord(w, z))); } });
     const rond = async (cred, zout, ruw) => klaar(await pakIn(inhoud, { soort: 'gezicht', c: url64(cred), z: url64(zout) }, await uitPrf(ruw)));
     toon('<h1>Koppel je telefoon</h1><p>Met Face ID gaat alleen voor jou het slot open. Je gezicht blijft op je telefoon, deze website krijgt het niet te zien.</p><button id="zet">Stel Face ID in</button>', { '#zet': async () => {
@@ -201,8 +216,7 @@
     const hash = location.hash, m = hash.match(/^#koppel=([\w-]+)$/), sl = hash.match(/^#\/slot\/([\w-]+)$/); if (m) history.replaceState(null, '', wortel); // de koppelcode meteen uit de adresbalk
     navigator.serviceWorker?.register(wortel + 'sw.js', { scope: wortel }).catch(() => { });
     if (m) try { const j = JSON.parse(U.decode(uit64(m[1]))); if (j.r && j.t && j.k) return koppel(j); } catch { }
-    let p = await lees('pakket').catch(() => null); if (sl) try { const q = JSON.parse(U.decode(uit64(sl[1]))); if (q.d && (!p || q.t > p.t)) { p = q; await schrijf('pakket', p); } } catch { }
-    if (p) { if (sl) history.replaceState(null, '', wortel); return login(p); }
-    toon('<h1>Sefa studio</h1><p>Deze studio is privé. Koppel je telefoon met de code in de studio op je Mac, achter de knop Telefoon.</p>', {});
+    let p = await lees('pakket').catch(() => null); const af = await lees('ontkoppeld').catch(() => 0) || 0; if (sl) try { const q = uitPak(sl[1]); if (q.t > af && (!p || q.t > p.t)) { p = q; await schrijf('pakket', p); } } catch { }
+    if (p) return login(p); if (sl) history.replaceState(null, '', wortel); leeg();
   })();
 })();
