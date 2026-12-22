@@ -26,7 +26,7 @@
     const p = c.getClientExtensionResults().prf; return { cred: new Uint8Array(c.rawId), kan: !!(p?.enabled || p?.results?.first), eerste: p?.results?.first };
   }
   const pakIn = async (inhoud, slot, k) => ({ ...slot, t: Date.now(), d: url64(await dicht('pakket', T.encode(JSON.stringify(inhoud)), k)) });
-  let pakket; async function pakUit(p, k) { const j = JSON.parse(U.decode(await ontsluit('pakket', uit64(p.d), k))); aes = await crypto.subtle.importKey('raw', uit64(j.k), 'AES-GCM', false, ['encrypt', 'decrypt']); token = j.t; repo = j.r; pakket = p; }
+  let pakket; async function pakUit(p, k) { const j = JSON.parse(U.decode(await ontsluit('pakket', uit64(p.d), k))); aes = await crypto.subtle.importKey('raw', uit64(j.k), 'AES-GCM', false, ['encrypt', 'decrypt']); token = j.t; repo = j.r; pakket = p; await schrijf('pakket', p); }
 
   // ---------- GitHub ----------
   class Weg extends Error { }
@@ -186,12 +186,13 @@
   const woordveld = (l, nieuw) => `<label>${l}<input type="password" id="woord" autocomplete="${nieuw ? 'new' : 'current'}-password" minlength="12"></label>`;
   // Een app op het beginscherm heeft op een iPhone een eigen, lege opslag. De koppeling gaat daar versleuteld heen, via het adres of via kopieer en plak.
   const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, inPak = p => url64(T.encode(JSON.stringify(p))), uitPak = s => { const q = JSON.parse(U.decode(uit64(s))); if (!q.d || !q.z || !q.soort) throw 0; return q; };
+  const adres = p => history.replaceState(null, '', p.soort === 'gezicht' ? '#/slot/' + inPak(p) : wortel); // zo neemt een nieuw icoon de koppeling mee. Een pakket met wachtwoord is te raden en komt er dus niet in
   const kopieer = async p => { await navigator.clipboard.writeText('sefa-app:' + inPak(p)); return 'Gekopieerd. Open nu de app op je beginscherm en tik op Plak koppeling.'; };
   const kopieerKnop = '<button id="kopie" class="stil">Kopieer voor de app</button>', opKopie = p => ({ '#kopie': async () => { const z = await kopieer(p).catch(() => { throw new Error('Kopiëren lukt hier niet. Probeer het in Safari.'); }); $1('#slotfout').innerHTML = `<span class="goed">${z}</span>`; } });
   async function plak(s) {
     const a = s.match(/sefa-app:([\w-]+)/) || s.match(/#\/slot\/([\w-]+)/), m = s.match(/#koppel=([\w-]+)/); let p, j;
     try { if (a) p = uitPak(a[1]); else if (m) { j = JSON.parse(U.decode(uit64(m[1]))); if (!j.r || !j.t || !j.k) j = null; } } catch { } if (!p && !j) throw new Error('Dit is geen koppeling. Tik in Safari eerst op Kopieer voor de app.');
-    navigator.clipboard?.writeText('').catch(() => { }); if (j) return koppel(j); await schrijf('pakket', p); login(p);
+    navigator.clipboard?.writeText('').catch(() => { }); if (j) return koppel(j); login(p);
   }
   function leeg() {
     if (!app) return toon('<h1>Sefa studio</h1><p>Deze studio is privé. Koppel je telefoon met de code in de studio op je Mac, achter de knop Telefoon.</p>', {});
@@ -199,13 +200,13 @@
     toon(`<h1>Koppel deze app</h1><p>Je telefoon houdt deze app los van Safari. Daarom koppel je hem één keer.</p><ol><li>Open Safari en ga naar <b>${location.host}${wortel.replace(/\/$/, '')}</b>.</li><li>Tik daar op <b>Kopieer voor de app</b>.</li><li>Kom hier terug en tik op Plak koppeling.</li></ol><button id="plak">Plak koppeling</button>`, { '#plak': async () => { let s; try { s = await navigator.clipboard.readText(); } catch { return zelf(); } await plak(s); } });
   }
   function login(p) {
-    history.replaceState(null, '', '#/slot/' + inPak(p)); // versleuteld; zo neemt een nieuw icoon op het beginscherm de koppeling mee
+    adres(p);
     if (p.soort === 'woord') return toon(`<h1>Sefa studio</h1>${woordveld('Wachtwoord')}<button id="open">Open studio</button>${app ? '' : kopieerKnop}`, { ...(app ? {} : opKopie(p)), '#open': async () => { await pakUit(p, await uitWoord($1('#woord').value, uit64(p.z))); await begin(); } });
     toon(`<h1>Sefa studio</h1><p>Je studio is op slot.</p><button id="open">Open met Face ID</button>${app ? '' : kopieerKnop}`, { ...(app ? {} : opKopie(p)), '#open': async ev => { if (!aes) { const r = await vraagGezicht(uit64(p.c), uit64(p.z)); if (!r) throw new Error('Dit toestel geeft de sleutel niet vrij. Koppel het opnieuw vanaf je Mac.'); await pakUit(p, await uitPrf(r)); } ev.target.textContent = 'Studio wordt geopend'; await begin(); } });
   }
   function koppel(inhoud) {
-    const klaar = async p => { for (const k of await namen()) if (!k.startsWith('c:')) await wis(k); await schrijf('pakket', p); if (app) return login(p); history.replaceState(null, '', '#/slot/' + inPak(p));
-      toon(`<h1>Face ID staat aan</h1><p>Heb je de app nog niet? Tik op Deel en kies Zet op beginscherm. Staat hij er al? Tik op Kopieer voor de app, open de app en tik op Plak koppeling.</p>${kopieerKnop.replace(' class="stil"', '')}<button id="verder" class="stil">Nu hier openen</button>`, { ...opKopie(p), '#verder': () => login(p) }); };
+    const klaar = async p => { for (const k of await namen()) if (!k.startsWith('c:')) await wis(k); await schrijf('pakket', p); if (app) return login(p); adres(p);
+      toon(`<h1>${p.soort === 'gezicht' ? 'Face ID staat aan' : 'Je wachtwoord staat aan'}</h1><p>Tik op Deel en kies Zet op beginscherm. Vraagt de app daarna om een koppeling? Tik dan hier op Kopieer voor de app en in de app op Plak koppeling.</p>${kopieerKnop.replace(' class="stil"', '')}<button id="verder" class="stil">Nu hier openen</button>`, { ...opKopie(p), '#verder': () => login(p) }); };
     const metWoord = () => toon(`<h1>Kies een wachtwoord</h1><p>Dit toestel kan de studio niet met Face ID op slot doen. Gebruik een lang wachtwoord van minstens 12 tekens.</p>${woordveld('Wachtwoord', true)}<button id="zet">Zet op slot</button>`, { '#zet': async () => { const w = $1('#woord').value; if (w.length < 12) throw new Error('Gebruik minstens 12 tekens.'); const z = los(16); await klaar(await pakIn(inhoud, { soort: 'woord', z: url64(z) }, await uitWoord(w, z))); } });
     const rond = async (cred, zout, ruw) => klaar(await pakIn(inhoud, { soort: 'gezicht', c: url64(cred), z: url64(zout) }, await uitPrf(ruw)));
     toon('<h1>Koppel je telefoon</h1><p>Met Face ID gaat alleen voor jou het slot open. Je gezicht blijft op je telefoon, deze website krijgt het niet te zien.</p><button id="zet">Stel Face ID in</button>', { '#zet': async () => {
@@ -216,7 +217,7 @@
     const hash = location.hash, m = hash.match(/^#koppel=([\w-]+)$/), sl = hash.match(/^#\/slot\/([\w-]+)$/); if (m) history.replaceState(null, '', wortel); // de koppelcode meteen uit de adresbalk
     navigator.serviceWorker?.register(wortel + 'sw.js', { scope: wortel }).catch(() => { });
     if (m) try { const j = JSON.parse(U.decode(uit64(m[1]))); if (j.r && j.t && j.k) return koppel(j); } catch { }
-    let p = await lees('pakket').catch(() => null); const af = await lees('ontkoppeld').catch(() => 0) || 0; if (sl) try { const q = uitPak(sl[1]); if (q.t > af && (!p || q.t > p.t)) { p = q; await schrijf('pakket', p); } } catch { }
+    let p = await lees('pakket').catch(() => null); const af = await lees('ontkoppeld').catch(() => 0) || 0; if (sl && !p) try { const q = uitPak(sl[1]); if (q.t > af && q.t < Date.now() + 864e5) p = q; } catch { } // pas bewaard als hij opengaat, en nooit over een bestaande koppeling heen
     if (p) return login(p); if (sl) history.replaceState(null, '', wortel); leeg();
   })();
 })();
