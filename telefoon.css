@@ -1,0 +1,10 @@
+.telknop{background:none;border:1px solid #6d7980;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;flex:none}.telknop:hover{border-color:#fff}
+.rij:empty+.telknop{margin-left:auto}
+.teldlg{border:0;border-radius:var(--r);padding:22px;width:min(440px,94vw);max-height:92vh;overflow:auto}.teldlg::backdrop{background:rgb(21 25 28/.72)}.teldlg[open]{display:grid;gap:14px}
+.telkop{display:flex;justify-content:space-between;align-items:center;gap:12px}.telqr svg{display:block;width:230px;height:230px;margin:auto}.teldlg ol{margin:0;padding-left:20px;display:grid;gap:6px}.telcode{white-space:nowrap;letter-spacing:.04em}
+/* telefoon en tablet: rekening houden met de rand van het scherm, en geen sprong bij typen (dat doet iOS onder 16px) */
+@media(max-width:980px){.kop{padding-top:max(6px,env(safe-area-inset-top))}}
+@media(pointer:coarse){input[type=text],input[type=date],input[type=number],input:not([type]),select,textarea,.merk{font-size:16px}button,a,summary,label{touch-action:manipulation}.pagina{padding-bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:600px){.pagina{padding:20px 14px 80px}.raster{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.kaart .onder{padding:10px}h1{font-size:26px}}
+@media(max-width:600px){.shoots table{min-width:0;display:block}.shoots thead{display:none}.shoots tbody{display:block}.shoots tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:12px;border-bottom:1px solid #e4e9eb;align-items:start}.shoots tr:last-child{border-bottom:0}.shoots td{padding:0;border:0;grid-column:2;font-size:14px;color:var(--zacht)}.shoots td:nth-child(2){color:var(--inkt);font-size:15px}.shoots td:first-child{grid-column:1;grid-row:1/6}.shoots td .strook{padding:0;width:64px;overflow:hidden}.shoots td .strook img{width:64px;height:80px;object-fit:cover}.shoots td .strook img~img{display:none}}
+.telqr.groot svg{width:min(320px,100%);height:auto}.teldlg .mis{color:#b3261e;margin:0}.teldlg p{margin:0}

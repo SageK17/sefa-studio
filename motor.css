@@ -1,0 +1,35 @@
+/* vervormen */
+.vervorm{display:grid;grid-template:"balk balk balk" auto "gereed tafel zij" minmax(0,1fr) "gereed hulp zij" auto/88px minmax(0,1fr) 288px;height:calc(100vh - 56px)}
+.vv-balk{grid-area:balk;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--vel);border-bottom:1px solid var(--lijn)}
+.vv-balk h1{font-size:18px;margin-left:6px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.vv-balk .rek{flex:1}.vv-balk .icoon:disabled{opacity:.3;cursor:default}
+.vv-balk .knop.hoofd{min-height:36px;padding:6px 16px}
+.vv-gereed{grid-area:gereed;background:var(--vel);padding:8px 6px;display:flex;flex-direction:column;gap:4px;overflow:auto;border-right:1px solid var(--lijn)}
+.vv-gereed button{border:0;background:none;border-radius:var(--r);padding:9px 2px 7px;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--zacht);flex:none}
+.vv-gereed svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vv-gereed button:hover{background:#edf0f1;color:var(--inkt)}.vv-gereed button[aria-pressed=true]{background:var(--krijt);color:#fff}
+.vv-tafel{grid-area:tafel;position:relative;overflow:hidden;min-height:0;user-select:none;-webkit-user-select:none}
+.vv-tafel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}#vvstof{pointer-events:none}#vvdiep{cursor:grab}#vvdiep:active{cursor:grabbing}
+.vv-wacht{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--inkt);color:#fff;border-radius:var(--r);padding:12px 18px;z-index:2;width:max-content;max-width:86%;text-align:center}
+#vvoud{position:absolute;left:14px;bottom:14px;touch-action:none}#vvoud[aria-pressed=true]{background:var(--inkt);color:#fff}
+.vv-zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:4px}
+.vv-hulp{grid-area:hulp;padding:8px 16px;max-width:none;font-size:14px;color:var(--zacht);background:var(--vel);border-top:1px solid var(--lijn)}
+.vv-zij{grid-area:zij;background:var(--vel);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:20px;border-left:1px solid var(--lijn)}
+.vv-zij .groep{gap:10px}.vv-zij h2{font-size:16px}.vv-zij .veld span{display:flex;justify-content:space-between;gap:8px}.vv-zij output{font-variant-numeric:tabular-nums;color:var(--krijt)}
+.vv-zij .veld{gap:2px}.vv-zij input[type=range]{height:26px;margin:0}
+.vv-knoppen{display:flex;gap:6px;flex-wrap:wrap}
+.kaart .vv-op{margin:0 14px 14px}
+.vv-vast{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.vv-vast>div{background:var(--vel);border-radius:var(--r);padding:12px;display:grid;gap:8px;justify-items:stretch;text-align:center;font-weight:600;font-size:14px}
+.vv-vast img{height:92px;max-width:100%;object-fit:contain;justify-self:center}
+.vv-vast .knop{min-height:34px;padding:5px 8px;font-size:14px}
+@media(max-width:980px){
+ .vervorm{grid-template:"balk" auto "tafel" 58vh "gereed" auto "hulp" auto "zij" auto/minmax(0,1fr);height:auto}
+ .vv-balk{padding:8px 10px;gap:6px}.vv-balk h1{order:-1;width:100%;margin:0;font-size:16px}.vv-balk .rek{display:none}.vv-balk .knop{min-height:36px;padding:6px 10px;font-size:14px}.vv-balk .keuze button{padding:6px 10px}
+ .vv-gereed{flex-direction:row;border-right:0;border-top:1px solid var(--lijn);overflow-x:auto;padding:6px;scrollbar-width:none}.vv-gereed button{min-width:74px;padding:7px 4px 5px}
+ .vv-zij{border-left:0;overflow:visible}.vv-zij input[type=range]{height:34px}
+}
+/* vorm tekenen: groot vel met zoom */
+.schets.vv-schets{aspect-ratio:auto;max-height:none;height:min(86vh,980px);overflow:hidden}.vv-schets canvas{cursor:default;outline-offset:-3px}
+@media(max-width:980px){.schets.vv-schets{height:64vh}[data-pen]{max-width:100%;overflow-x:auto;scrollbar-width:none}[data-pen] button{white-space:nowrap;flex:none;padding-inline:12px}}
+@media(max-width:520px){#vvoud{left:8px;bottom:8px;max-width:calc(100% - 172px)}.vv-tafel .vv-zoom{right:8px;bottom:8px}.vv-tafel .knop.klein{font-size:12.5px;padding:4px 8px;min-height:36px;white-space:nowrap}}
+.formulier>div{min-width:0}.formulier .stap,#bord{grid-template-columns:minmax(0,1fr)}

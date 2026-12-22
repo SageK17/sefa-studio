@@ -1,0 +1,22 @@
+/* Ontwerptafel: inzoomen, plekken, maten en waarschuwing */
+.ed-onder{flex-wrap:nowrap;padding-block:8px}.ed-onder .uitleg{flex:1;min-width:0;line-height:1.3}
+.ed-zoom{flex:none;display:flex;align-items:center;background:var(--vel);border:1px solid var(--lijn);border-radius:var(--r);padding:3px;gap:2px}
+.ed-zoom button{border:0;background:none;min-width:34px;min-height:32px;padding:0 9px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer}
+.ed-zoom button:hover:not(:disabled){background:#edf0f1}.ed-zoom button:disabled{opacity:.4;cursor:default}
+.ed-zoom [data-z=min],.ed-zoom [data-z=plus]{font-size:20px;line-height:1}
+.ed-zoom output{min-width:50px;text-align:center;font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
+.ed-let{position:absolute;left:12px;bottom:8px;max-width:min(440px,calc(100% - 24px));background:#fff4d6;border:1px solid #d9b45b;color:#4a3506;border-radius:var(--r);padding:8px 12px;font-size:14px;font-weight:600;pointer-events:none}
+.ed-let.erg{background:#fdeae7;border-color:#d98a80;color:var(--fout)}
+.ed-plekken{display:flex;flex-wrap:wrap;gap:6px}
+.ed-plekken button{border:1px solid var(--lijn);background:#fff;border-radius:6px;min-height:34px;padding:4px 10px;font-size:14px;font-weight:600;cursor:pointer}
+.ed-plekken button:hover{border-color:var(--inkt)}
+.ed-maten{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ed-maten label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.ed-in{position:relative;display:block}.ed-in input[type=text]{padding-right:34px;font-variant-numeric:tabular-nums}
+.ed-in i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:400;font-size:13px;color:var(--zacht);pointer-events:none}
+@media(max-width:980px){.ed-zoom button{min-width:38px;min-height:38px}}
+@media(max-width:480px){.ed-onder{gap:10px}.ed-onder .uitleg{font-size:12px}.ed-zoom button{padding:0 6px}.ed-zoom [data-z=laag]{display:none}.ed-let{font-size:13px}}
+.tafel>.balk .bewaard{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}.ed-onder{min-height:58px}
+.tafel>.balk .rek{flex:0 0 0}.tafel>.balk #naam{width:150px}.tafel>.balk .keuze button{padding-inline:11px}
+@media(max-width:980px){.tafel{height:96vh;min-height:640px}}
+@media(max-width:600px){.ed-onder{flex-wrap:wrap}.ed-onder .uitleg{order:2;flex-basis:100%}}

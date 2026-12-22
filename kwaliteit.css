@@ -1,0 +1,24 @@
+/* Foto's: voortgang per ronde, echter maken, inzoomen */
+.fotovak{position:relative;display:block}
+.fotovak>button.plaat{display:block;width:100%}
+.stand{display:grid;gap:6px;font-size:13px;line-height:1.3;font-weight:600}
+.stand progress{width:100%;height:6px;accent-color:var(--krijt)}
+.fotovak>.stand{position:absolute;left:8px;right:8px;bottom:8px;background:var(--vel);color:var(--inkt);border-radius:6px;padding:8px 10px;pointer-events:none}
+.wacht .stand,.plaat.leeg .stand{width:min(190px,100%);justify-self:center;text-align:center;color:var(--inkt)}
+.kaartknoppen{padding:0 14px 14px;margin-top:auto}
+.mis{color:var(--fout)!important}
+.kaart>.mis{padding:0 14px 14px}
+.kijk .beeld{touch-action:none;user-select:none;-webkit-user-select:none}
+.kijk .beeld.groot{cursor:grab}.kijk .beeld.groot:active{cursor:grabbing}
+.lens{position:relative;transform-origin:0 0;--k:1}
+.lens>img.foto{max-height:90vh;max-width:min(64vw,720px);display:block}
+.lens .hoek{transform:scale(calc(1/var(--k)));transform-origin:50% 50%}
+.lens .hoek::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.lens .hoek:active:not(.midden){background:transparent;border-color:var(--krijt)}
+.zoomknop{position:absolute;right:10px;bottom:10px;display:flex;background:var(--vel);border:1px solid var(--lijn);border-radius:var(--r);overflow:hidden;line-height:1.45}
+.zoomknop button{border:0;background:none;min-width:40px;min-height:36px;padding:0 10px;cursor:pointer;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.zoomknop button:hover{background:#edf0f1}.zoomknop button+button{border-left:1px solid var(--lijn)}
+.chips button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:980px){.lens>img.foto{max-width:96vw;max-height:60vh}.kijk .beeld{justify-self:center}}
+@media(max-width:480px){.kop nav{margin-left:0;justify-content:space-between;gap:0;overflow-x:auto;scrollbar-width:none}.kop nav a{padding:0 3px;font-size:13px;letter-spacing:-.01em;flex:none}.rij{margin-left:0;width:100%;order:2;justify-content:space-between;font-size:13px}}
+.melding{top:auto;right:auto;margin:0;border:0;width:max-content}
