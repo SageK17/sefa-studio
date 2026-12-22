@@ -43,7 +43,7 @@
 
   // ---------- stand van zaken ----------
   let bron = null, rij = [], teller = 0, los_ = {}, etag = null, gekeken = 0, haalt = null, foutNu = '', nu = null, extra = {}; // bron = laatste stand van de Mac, rij = wat er hier nog bovenop komt
-  const lijst = ['ontwerpen', 'modellen', 'shoots', 'grafieken', 'fonts', 'logos', 'stukken', 'drops'];
+  const lijst = ['ontwerpen', 'modellen', 'shoots', 'grafieken', 'fonts', 'logos', 'stukken', 'drops', 'scenes'];
   function bouw() { los_ = {}; nu = kopie(bron?.staat || { merk: '', tijd: {}, echt_kan: true }); for (const k of lijst) nu[k] ??= []; for (const c of rij) try { pas(nu, c); } catch (e) { console.warn('opdracht', c.pad, e); } teller++; balk(); }
   async function neemOver(bytes, bewaren = true) {
     const j = JSON.parse(U.decode(await pers(await ontsluit('staat', bytes)))); if (bron && j.nummer <= bron.nummer) return; bron = j; if (bewaren) await schrijf('staat', bytes);
@@ -55,7 +55,7 @@
 
   // ---------- wat een opdracht hier alvast verandert (de Mac doet daarna hetzelfde, met dezelfde nummers) ----------
   const vind = (S, l, i) => { const x = S[l].find(q => q.id === i); if (!x) throw new Error('Niet gevonden'); return x; }, kort = (v, n) => String(v ?? '').trim().slice(0, n);
-  const nieuweFoto = (d, i, t) => ({ id: i, status: 'wacht', rij: t, scene: 'studio', licht: 'dag', pose: 'staand', kader: 'heup', stijl: 'lookbook', look: 'hoog', schoenen: '', ...Object.fromEntries(['scene', 'licht', 'pose', 'kader', 'stijl', 'look', 'schoenen', 'extra', 'wens'].filter(k => d[k]).map(k => [k, d[k]])), over: d.over === true, favoriet: false, echt: d.kwaliteit !== 'snel', top: d.kwaliteit === 'top' });
+  const nieuweFoto = (d, i, t) => ({ id: i, status: 'wacht', rij: t, scene: 'studio', licht: 'dag', pose: 'staand', kader: 'heup', stijl: 'lookbook', look: 'hoog', schoenen: '', ...Object.fromEntries(['scene', 'licht', 'pose', 'kader', 'stijl', 'look', 'schoenen', 'extra', 'wens'].filter(k => d[k]).map(k => [k, d[k]])), over: d.over === true, favoriet: false, ...(String(d.scene).startsWith('eigen-') ? { decor: { naam: (nu?.scenes || []).find(x => 'eigen-' + x.id === d.scene)?.naam } } : {}), echt: d.kwaliteit !== 'snel', top: d.kwaliteit === 'top' });
   const versieNieuw = (i, t, x) => ({ id: i, status: 'wacht', rij: t, gemaakt: t, ...x }), filmVan = (S, o) => S.drops.find(x => x.film && x.ontwerpen.includes(o))?.film || '';
   function pas(S, c) {
     const { pad, d, tijd: t } = c, ids = [...c.ids], [, , a, i, w] = pad.split('/');
@@ -66,11 +66,13 @@
       for (const k of ['voor', 'achter']) if (d.mock[k]) { o.mock[k] = `ontwerp-${o.id}-${k}.png`; los_['beeld/' + o.mock[k]] = d.mock[k]; }
     } else if (pad === '/api/drops') {
       let x = S.drops.find(q => q.id === d.id); if (!x) { x = { id: ids[0], gemaakt: t }; S.drops.unshift(x); }
-      Object.assign(x, { naam: kort(d.naam, 60), datum: d.datum || '', zin: kort(d.zin, 240), logo: d.logo || null, ontwerpen: [...new Set(d.ontwerpen || [])], klaar: [...(d.klaar || [])], film: d.film || '' });
+      Object.assign(x, { naam: kort(d.naam, 60), datum: d.datum || '', zin: kort(d.zin, 240), campagne: kort(d.campagne ?? x.campagne, 60), logo: d.logo || null, ontwerpen: [...new Set(d.ontwerpen || [])], klaar: [...(d.klaar || [])], film: d.film || '' });
       if (d.film_overal === true) for (const s of S.shoots) if (x.ontwerpen.includes(s.ontwerp)) for (const f of s.fotos) f.film = x.film;
     } else if (pad === '/api/logos') {
       let l = S.logos.find(x => x.id === d.id); if (!l) { l = { id: ids.shift(), gemaakt: t }; S.logos.unshift(l); }
       Object.assign(l, { naam: kort(d.naam, 80) || 'Logo', cfg: kopie(d.cfg), ...c.maat, beeld: `logo-${l.id}-${ids[0].slice(0, 4)}.png` }); los_['beeld/' + l.beeld] = d.data;
+    } else if (pad === '/api/scenes') {
+      const x = { id: ids[0], naam: kort(d.naam, 60) || 'Eigen scène', beschrijving: kort(d.beschrijving, 300), en: kort(d.beschrijving, 300), gemaakt: t }; if (d.foto) { x.beeld = `scene-${x.id}.jpg`; los_['beeld/' + x.beeld] = d.foto; } S.scenes.unshift(x);
     } else if (pad === '/api/upload') los_[`beeld/upload-${ids[0]}.png`] = d.data;
     else if (pad === '/api/fonts') { const f = { ...c.uit }; S.fonts.push(f); los_['beeld/' + f.bestand] = d.data; }
     else if (pad === '/api/grafieken' || pad === '/api/modellen') S[a].push({ id: ids[0], naam: kort(d.naam, 60) || 'Nieuw model', beschrijving: kort(d.beschrijving, 500), status: 'wacht', rij: t, symbool: !!d.symbool });
@@ -86,7 +88,7 @@
       else if (v && (w === 'opnieuw' || w === 'af' && (!v.af || d.nieuw))) { Object.assign(v, { status: 'wacht', rij: t, ...(w === 'af' ? { taak: 'achter' } : {}) }); delete v.fout; }
     } else if (pad === '/api/shoots') {
       const s = { id: ids.shift(), naam: kort(d.naam, 80) || 'Shoot', soort: d.soort === 'echt' ? 'echt' : 'ai', datum: d.datum, notitie: d.notitie || '', locatie: d.locatie || '', fotograaf: d.fotograaf || '', gemaakt: t, ontwerp: d.ontwerp || null, kant: d.kant === 'achter' ? 'achter' : 'voor', modellen: [], fotos: [] };
-      if (s.soort === 'ai') { const o = vind(S, 'ontwerpen', s.ontwerp); s.modellen = [...d.modellen]; s.fotos = d.fotos.map(f => ({ ...nieuweFoto(f, ids.shift(), t), film: d.film ?? filmVan(S, s.ontwerp) })); s.kopie = { ...kopie(o), mock: `shoot-${s.id}.png` }; los_['beeld/' + s.kopie.mock] = { zie: 'beeld/' + o.mock[s.kant] }; }
+      if (s.soort === 'ai') { const o = vind(S, 'ontwerpen', s.ontwerp); s.modellen = [...d.modellen]; s.fotos = d.fotos.map(f => ({ ...nieuweFoto(f, ids.shift(), t), film: d.film ?? filmVan(S, s.ontwerp) })); s.kopie = { ...kopie(o), mock: `shoot-${s.id}.png` }; los_['beeld/' + s.kopie.mock] = { zie: 'beeld/' + o.mock[s.kant] }; if (d.ontwerpen?.length === s.modellen.length && new Set(d.ontwerpen).size > 1) s.erbij = d.ontwerpen.slice(1).map((i, n) => { const q = vind(S, 'ontwerpen', i), mock = `shoot-${s.id}-${n + 2}.png`; los_['beeld/' + mock] = { zie: 'beeld/' + q.mock[s.kant] }; return { ...kopie(q), mock, ontwerp: q.id }; }); if (d.rek?.length) { s.rekplek = d.rekplek; s.rek = d.rek.map((i, n) => { const q = vind(S, 'ontwerpen', i), mock = `shoot-${s.id}-rek${n + 1}.png`; los_['beeld/' + mock] = { zie: 'beeld/' + q.mock.voor }; return { ...kopie(q), mock, ontwerp: q.id }; }); } }
       S.shoots.unshift(s);
     } else if (a === 'shoots') {
       const s = vind(S, 'shoots', i); if (!w) for (const k of ['naam', 'datum', 'notitie', 'locatie', 'fotograaf']) { if (k in d) s[k] = kort(d[k], 2000); }
@@ -99,9 +101,9 @@
 
   // ---------- opdrachten ----------
   const MAC = /^\/api\/(svg|stop|motor\/\w+|fotos\/\w+\/(zoek|print)|stukken\/\w+\/vlakken)$/; // hier is het rekenwerk van de Mac voor nodig, dus daar wachten we op
-  const fotoKlein = async data => { // uit een telefoon komen grote foto's; de studio gebruikt hooguit 3000 pixels
+  const fotoKlein = async (data, max) => { // uit een telefoon komen grote foto's; de studio gebruikt hooguit 3000 pixels
     const i = new Image(); i.src = data; try { await i.decode(); } catch { throw new Error('Dit bestand is geen leesbare afbeelding. Gebruik PNG, JPG of WebP.'); }
-    const png = /^data:image\/(png|webp|svg)/.test(data), f = Math.min(1, (png ? 3000 : 2600) / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * f); c.height = Math.round(i.naturalHeight * f); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return [c.toDataURL(png ? 'image/png' : 'image/jpeg', .92), c.width, c.height]; };
+    const png = /^data:image\/(png|webp|svg)/.test(data), f = Math.min(1, (max || (png ? 3000 : 2600)) / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * f); c.height = Math.round(i.naturalHeight * f); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return [c.toDataURL(png ? 'image/png' : 'image/jpeg', .92), c.width, c.height]; };
   async function api(pad, d) {
     if (pad.startsWith('/api/staat')) {
       if (Date.now() - gekeken > (rij.some(c => c.bundel) ? 5000 : 25000)) ophalen().catch(() => { });
@@ -113,6 +115,7 @@
     const nodig = n => { while (c.ids.length < n) c.ids.push(id()); return c.ids[0]; };
     if (['/api/grafieken', '/api/modellen'].includes(pad)) { if (!kort(d.beschrijving, 500)) throw new Error('Schrijf eerst een beschrijving.'); uit = { id: nodig(1) }; }
     else if (pad === '/api/upload') { const [data, b, h] = await fotoKlein(d.data); c.d.data = data; uit = { beeld: `upload-${nodig(1)}.png`, w: b, h }; }
+    else if (pad === '/api/scenes') { if (!d.foto && !kort(d.beschrijving, 300)) throw new Error('Kies een inspiratiefoto of beschrijf de plek.'); if (d.foto) c.d.foto = (await fotoKlein(d.foto, 1400))[0]; uit = { id: nodig(1) }; }
     else if (pad === '/api/fonts') { const k = uit64(d.data.split(',')[1].slice(0, 8)), m = String.fromCharCode(...k.subarray(0, 4)); if (!['\0\x01\0\0', 'OTTO', 'true', 'wOFF', 'wOF2'].includes(m)) throw new Error('Dit is geen lettertype. Gebruik een .ttf of .otf bestand.'); const q = nodig(1); uit = c.uit = { id: q, naam: kort(d.naam.replace(/\.\w+$/, '').replace(/[^\p{L}\p{N}_ -]/gu, ''), 60) || 'Eigen lettertype', bestand: `font-${q}.ttf` }; }
     else if (pad === '/api/logos') { const im = new Image(); im.src = d.data; await im.decode(); c.maat = { w: im.naturalWidth, h: im.naturalHeight }; const oud = nu.logos.some(l => l.id === d.id); nodig(oud ? 1 : 2); uit = { id: oud ? d.id : c.ids[0] }; }
     else if (pad === '/api/ontwerpen' || pad === '/api/drops') { const oud = nu[a].some(x => x.id === d.id); if (!oud) delete c.d.id; uit = { id: oud ? d.id : nodig(1) }; }
